@@ -49,6 +49,37 @@ Ask things like:
 
 4. `npm run dev` → <http://localhost:3000>. Connect YNAB, then chat.
 
+## Decisions
+
+- **Read-only YNAB access.** The app only requests the `read-only` scope
+  ([`lib/oauth.ts`](lib/oauth.ts)), so the agent can't change a budget. The
+  tradeoff: plans are suggestions you copy into YNAB yourself.
+- **YNAB tokens stay on the server.** They live in an encrypted, httpOnly cookie
+  ([`lib/session.ts`](lib/session.ts)) instead of a database. That leaves nothing
+  to host, but there's no way to revoke one session from the server.
+- **Registered components first, open-ended UI second.** Charts are React
+  components with Zod-validated props
+  ([`components/generative`](components/generative)), because financial numbers
+  need predictable rendering. A2UI covers questions they don't fit.
+- **Code does the main totals.** Tools add up spending by payee and category in
+  milliunits ([`lib/spending.ts`](lib/spending.ts)) and hand the model the
+  results. The model still adds categories together when you ask to combine them.
+- **Bring your own key.** Users can pay for their own model usage. The key stays
+  in `sessionStorage` and goes only to this app's runtime
+  ([`lib/byok.ts`](lib/byok.ts)), so it has to be entered again in a new tab.
+
+## Tests
+
+```bash
+npm run typecheck
+npm test
+```
+
+Tests cover the spending math, YNAB client, session encryption, OAuth request,
+and key handling. They use made-up data and need no accounts or keys.
+[GitHub Actions](.github/workflows/ci.yml) runs them, plus a production build, on
+every pull request. The chat itself isn't tested yet.
+
 ## Project map
 
 | Path                              | Purpose                                                       |
@@ -58,6 +89,7 @@ Ask things like:
 | `components/generative/*`         | Chart/card components (Zod props) the agent renders.          |
 | `app/api/copilotkit/[[...slug]]/` | CopilotKit runtime: Claude agent + YNAB server-side tools.    |
 | `lib/ynab.ts`                     | Typed YNAB client (budgets, accounts, transactions, …).       |
+| `lib/spending.ts`                 | Budget selection and spending totals used by the tools.       |
 | `lib/server-ynab.ts`              | Session access token (auto-refresh).                          |
 | `lib/demo-data.ts`                | Fabricated data for `DEMO_MODE`.                              |
 | `lib/oauth.ts` / `lib/session.ts` | OAuth flow + encrypted session cookie.                        |
@@ -73,3 +105,7 @@ above (including `ANTHROPIC_API_KEY`) as encrypted Vercel env vars, then deploy.
 - See `GOALS.md` for the roadmap (saved dashboards, chat history, more
   open/declarative UI).
 - API base: `https://api.ynab.com/v1` · auth via `Authorization: Bearer <token>`.
+
+## License
+
+[MIT](LICENSE)

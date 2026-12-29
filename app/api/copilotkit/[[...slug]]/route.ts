@@ -10,6 +10,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { YnabClient, fromMilliunits, type Budget, type Transaction } from "@/lib/ynab";
+import { selectBudget, spendingByCategory, spendingByPayee } from "@/lib/spending";
 import { getValidAccessToken } from "@/lib/server-ynab";
 import { CHAT_MODES } from "@/lib/modes";
 import {
@@ -64,28 +65,6 @@ async function loadData(opts: {
   if ("error" in selected) return selected;
   const transactions = await ynab.getTransactions(selected.budget.id, opts.sinceDate);
   return { budget: selected.budget, transactions };
-}
-
-// Choose a budget by name (partial) or default to most-recently modified.
-function selectBudget(
-  budgets: Budget[],
-  budgetName?: string,
-): { budget: Budget } | { error: string } {
-  if (budgetName) {
-    const q = budgetName.toLowerCase();
-    const match = budgets.find((b) => b.name.toLowerCase().includes(q));
-    if (!match)
-      return {
-        error: `No budget matching "${budgetName}". Available: ${budgets
-          .map((b) => b.name)
-          .join(", ")}.`,
-      };
-    return { budget: match };
-  }
-  const budget = [...budgets].sort((a, b) =>
-    (b.last_modified_on ?? "").localeCompare(a.last_modified_on ?? ""),
-  )[0];
-  return { budget };
 }
 
 // Resolve a connected YnabClient + selected budget (real mode only).
@@ -268,18 +247,10 @@ const getSpendingByCategory = defineTool({
     const loaded = await loadData({ budgetName, sinceDate });
     if ("error" in loaded) return loaded;
     const { budget, transactions } = loaded;
-    const byCategory: Record<string, number> = {};
-    for (const t of transactions) {
-      if (t.amount >= 0) continue; // outflows only
-      const name = t.category_name ?? "Uncategorized";
-      byCategory[name] = (byCategory[name] ?? 0) + -t.amount;
-    }
     return {
       budget: budget.name,
       currency: budget.currency_format?.iso_code ?? "",
-      slices: Object.entries(byCategory)
-        .map(([name, amount]) => ({ name, value: fromMilliunits(amount) }))
-        .sort((a, b) => b.value - a.value),
+      slices: spendingByCategory(transactions),
     };
   },
 });
@@ -355,27 +326,11 @@ const getSpendingByPayee = defineTool({
     const loaded = await loadData({ budgetName, sinceDate });
     if ("error" in loaded) return loaded;
     const { budget, transactions: txns } = loaded;
-    const q = payee.toLowerCase();
-    const matches = txns.filter(
-      (t) => t.amount < 0 && (t.payee_name ?? "").toLowerCase().includes(q),
-    );
-    const byMonth: Record<string, number> = {};
-    let total = 0;
-    for (const t of matches) {
-      const spent = -t.amount;
-      total += spent;
-      const month = t.date.slice(0, 7);
-      byMonth[month] = (byMonth[month] ?? 0) + spent;
-    }
     return {
       payee,
       budget: budget.name,
       currency: budget.currency_format?.iso_code ?? "",
-      total: fromMilliunits(total),
-      transactionCount: matches.length,
-      byMonth: Object.entries(byMonth)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([month, amount]) => ({ month, amount: fromMilliunits(amount) })),
+      ...spendingByPayee(txns, payee),
     };
   },
 });

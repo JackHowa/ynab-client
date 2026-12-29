@@ -38,7 +38,8 @@ next-env.d.ts
 .cursor/
 .factory/
 .gemini/
-.github/
+.github/*
+!.github/workflows/
 .goose/
 .iflow/
 .junie/

@@ -22,6 +22,8 @@ import {
   DEMO_BUDGET,
   DEMO_TRANSACTIONS,
   DEMO_ACCOUNTS,
+  demoCategoryBudgets,
+  demoMonthSummary,
   filterSince,
 } from "@/lib/demo-data";
 
@@ -91,26 +93,10 @@ const getCategoryBudgets = defineTool({
   }),
   execute: async ({ budgetName }) => {
     if (shouldUseDemo()) {
-      const spent: Record<string, number> = {};
-      for (const t of DEMO_TRANSACTIONS) {
-        if (t.amount >= 0) continue;
-        const n = t.category_name ?? "Uncategorized";
-        spent[n] = (spent[n] ?? 0) + -t.amount;
-      }
       return {
         budget: DEMO_BUDGET.name,
         currency: "USD",
-        categories: Object.entries(spent)
-          .map(([name, s]) => {
-            const budgeted = Math.ceil((s * 1.15) / 10000) * 10000;
-            return {
-              name,
-              budgeted: fromMilliunits(budgeted),
-              spent: fromMilliunits(s),
-              remaining: fromMilliunits(budgeted - s),
-            };
-          })
-          .sort((a, b) => b.spent - a.spent),
+        categories: demoCategoryBudgets(),
       };
     }
     const r = await resolveBudget(budgetName);
@@ -144,21 +130,7 @@ const getMonthSummary = defineTool({
   }),
   execute: async ({ budgetName, month }) => {
     if (shouldUseDemo()) {
-      const latest = "2026-06";
-      const activity = DEMO_TRANSACTIONS.filter((t) => t.date.startsWith(latest)).reduce(
-        (s, t) => s + t.amount,
-        0,
-      );
-      const income = 5200_000;
-      return {
-        month: `${latest}-01`,
-        income: fromMilliunits(income),
-        budgeted: fromMilliunits(-activity),
-        spent: fromMilliunits(-activity),
-        toBeBudgeted: fromMilliunits(income + activity),
-        ageOfMoney: 28,
-        currency: "USD",
-      };
+      return demoMonthSummary();
     }
     const r = await resolveBudget(budgetName);
     if ("error" in r) return r;

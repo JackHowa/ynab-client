@@ -146,7 +146,10 @@ export function AssistantChat() {
         </div>
       ) : (
         <div className="chat-gate">
-          Add your Anthropic API key above (🔑) to start chatting.
+          <p>Add your Anthropic API key above (🔑) to start chatting.</p>
+          <a className="button" href="/example">
+            See an example without a key
+          </a>
         </div>
       )}
     </>

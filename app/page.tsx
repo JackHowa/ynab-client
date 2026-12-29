@@ -58,7 +58,10 @@ export default function Home() {
     <main className="chat-page">
       <header>
         <h1>YNAB Assistant</h1>
-        <nav style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <nav style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+          <a className="button" href="/example">
+            Example
+          </a>
           <a className="button" href="/dashboard">
             Dashboard
           </a>
@@ -85,7 +88,7 @@ export default function Home() {
       )}
       {auth.status === "loggedOut" && (
         <p className="chat-hint">
-          Connect your YNAB account to query real data — or just ask (demo data).
+          Connect your YNAB account to query real data, or ask about the demo budget.
         </p>
       )}
       {auth.status === "error" && <p className="error">{auth.message}</p>}

@@ -22,6 +22,8 @@ main {
 
 header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1.5rem;
@@ -191,6 +193,7 @@ h1 {
   flex: 1;
   min-height: 420px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -198,6 +201,28 @@ h1 {
   border: 1px dashed color-mix(in srgb, currentColor 20%, transparent);
   border-radius: 12px;
   color: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+/* Example page */
+.example-page {
+  max-width: 1200px;
+}
+
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.5rem;
+}
+
+.example-question {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Hold the space the charts fill in, so the page doesn't jump. */
+.example-answer {
+  min-height: 21rem;
 }
 
 /* Generative UI components (rendered by the agent) */

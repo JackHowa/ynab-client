@@ -25,6 +25,8 @@ Ask things like:
   can compose **open-ended declarative UI** via A2UI.
 - **Multi-budget**: defaults to your most-recently-modified budget; name one to
   target it ("…in Jack's budget"); `listBudgets` to browse.
+- **Example page** (`/example`) shows sample questions and charts from the demo
+  budget. It makes no model calls, so it needs no API key.
 - **Demo mode** (`DEMO_MODE=1`) serves fabricated data so you can demo without
   real balances.
 
